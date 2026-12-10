@@ -1,0 +1,21 @@
+ECLIPSE: MUNDO PERDIDO
+======================
+
+Como jogar:
+1. Extraia o ZIP.
+2. Abra index.html em um navegador moderno (Chrome, Edge ou Firefox).
+3. É necessária conexão com a internet para carregar Three.js pela CDN.
+
+Controles no computador:
+- WASD ou setas: mover
+- Mouse: olhar ao redor (clique na tela para capturar o mouse)
+- Clique esquerdo: atacar
+- Shift: correr
+- Esc: voltar à tela inicial
+
+Controles no celular:
+- Joystick esquerdo: mover
+- Arraste o lado direito da tela: olhar
+- Botão ⚔: atacar
+
+O jogo é uma primeira versão jogável/protótipo. O motor 3D é carregado pelo Three.js via CDN.

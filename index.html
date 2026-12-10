@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Eclipse: Mundo Perdido</title>
+<style>
+:root{--cyan:#74e8ff;--gold:#ffd477;--panel:rgba(8,13,29,.78)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d1d;color:#fff;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 5px #000}
+.panel{background:linear-gradient(135deg,rgba(8,16,35,.88),rgba(15,22,43,.64));border:1px solid rgba(116,232,255,.32);box-shadow:0 8px 30px #0007,inset 0 0 22px #74e8ff0a;backdrop-filter:blur(8px);border-radius:13px}
+#stats{position:absolute;left:18px;top:18px;width:245px;padding:13px 15px}
+.brand{font-size:12px;letter-spacing:3px;color:var(--cyan);font-weight:800;margin-bottom:8px}
+.statline{display:flex;justify-content:space-between;font-size:12px;color:#d8e5f8;margin:7px 0 4px}
+.bar{height:9px;border-radius:20px;background:#111a2c;overflow:hidden;border:1px solid #ffffff24}
+.fill{height:100%;border-radius:20px;transition:width .2s}
+#health{background:linear-gradient(90deg,#e83e67,#ff8c9f);width:100%}
+#stamina{background:linear-gradient(90deg,#22a9d7,#7beaff);width:100%}
+#quest{position:absolute;top:18px;left:50%;transform:translateX(-50%);padding:11px 18px;text-align:center;min-width:230px}
+#quest strong{display:block;color:var(--gold);font-size:12px;letter-spacing:2px;margin-bottom:4px}
+#quest span{font-size:13px}
+#right{position:absolute;right:18px;top:18px;padding:11px 14px;text-align:right;font-size:12px;color:#d7e7ff}
+#right b{color:var(--cyan);font-size:16px}
+#messages{position:absolute;left:18px;bottom:22px;width:min(360px,calc(100vw - 36px));padding:11px 13px;font-size:12px;line-height:1.65;color:#c9e8ff}
+#messages .gold{color:var(--gold)}#messages .green{color:#8dffb0}
+#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);opacity:.9}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#e9fbff;box-shadow:0 0 6px #75eaff}
+#crosshair:before{width:2px;height:16px;left:8px;top:1px}#crosshair:after{height:2px;width:16px;top:8px;left:1px}
+#hint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-size:11px;letter-spacing:1px;color:#d9edff;background:#081326aa;padding:8px 13px;border-radius:20px;border:1px solid #ffffff22;white-space:nowrap}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#24345dcc,#070b18f5 70%);z-index:5;padding:20px}
+.startcard{width:min(520px,100%);padding:30px;text-align:center;border:1px solid #83eaff55;background:linear-gradient(145deg,#111d36ed,#090e1eef);border-radius:20px;box-shadow:0 25px 80px #000a}
+.logo{font-size:clamp(28px,6vw,48px);font-weight:900;letter-spacing:2px;line-height:1.05;background:linear-gradient(90deg,#fff,#79e9ff,#d8b6ff);color:transparent;background-clip:text}
+.subtitle{color:#b7cbe5;font-size:13px;line-height:1.7;margin:14px auto 20px;max-width:390px}
+button{border:0;color:#071323;font-weight:900;letter-spacing:1px;background:linear-gradient(100deg,#79eaff,#b7f7ff);padding:14px 27px;border-radius:9px;cursor:pointer;box-shadow:0 6px 25px #55dfff44}
+button:active{transform:translateY(1px)}
+.keys{font-size:11px;color:#9fb3ce;line-height:1.8;margin-top:18px}
+#mobile{display:none;position:fixed;inset:0;pointer-events:none;z-index:3}
+#stick{position:absolute;left:22px;bottom:28px;width:116px;height:116px;border-radius:50%;background:#b8eaff20;border:1px solid #b8eaff55;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:34px;top:34px;width:46px;height:46px;border-radius:50%;background:#a8eaff88;border:1px solid #e7fbff}
+#attack{position:absolute;right:24px;bottom:43px;width:76px;height:76px;border-radius:50%;pointer-events:auto;padding:0;font-size:25px;background:linear-gradient(145deg,#ffcf7c,#ff8c8c);border:2px solid #fff8}
+#lookzone{position:absolute;right:0;top:0;width:58%;height:75%;pointer-events:auto;touch-action:none}
+#toast{position:absolute;top:22%;left:50%;transform:translateX(-50%);color:#fff;background:#081326dd;border:1px solid #74e8ff66;border-radius:10px;padding:9px 14px;font-size:12px;opacity:0;transition:opacity .25s}
+@media(max-width:700px){#mobile{display:block}#stats{left:9px;top:9px;width:190px;padding:9px 11px}#quest{top:9px;left:auto;right:9px;transform:none;min-width:0;padding:9px 11px}#right{display:none}#messages{left:9px;bottom:155px;font-size:10px;width:220px}#hint{display:none}.brand{font-size:10px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="stats" class="panel"><div class="brand">E C L I P S E</div>
+  <div class="statline"><b>VIDA</b><span id="hpText">100 / 100</span></div><div class="bar"><div id="health" class="fill"></div></div>
+  <div class="statline"><b>ENERGIA</b><span id="spText">100 / 100</span></div><div class="bar"><div id="stamina" class="fill"></div></div>
+  <div class="statline"><span>NÍVEL 01</span><span id="kills">Fragmentos: 0</span></div>
+ </div>
+ <div id="quest" class="panel"><strong>MISSÃO ATUAL</strong><span>Explore a Floresta Esquecida</span></div>
+ <div id="right" class="panel">REGIÃO<br><b>VALE DAS CINZAS</b><br><span id="clock">21:40 • Noite</span></div>
+ <div id="crosshair"></div>
+ <div id="messages" class="panel"><div class="green">› Você despertou no Vale das Cinzas.</div><div>› Procure os fragmentos arcanos.</div><div class="gold">› Cuidado: criaturas rondam a floresta.</div></div>
+ <div id="hint">WASD mover · Mouse olhar · Clique atacar · Shift correr</div>
+ <div id="toast"></div>
+</div>
+<div id="mobile"><div id="stick"><div id="nub"></div></div><div id="lookzone"></div><button id="attack">⚔</button></div>
+<div id="start"><div class="startcard"><div class="logo">ECLIPSE<br>MUNDO PERDIDO</div><div class="subtitle">Uma aventura de sobrevivência em primeira pessoa.<br>Explore ruínas antigas, enfrente criaturas da névoa e descubra o que aconteceu com este mundo.</div><button id="play">ENTRAR NO MUNDO</button><div class="keys">COMPUTADOR: WASD para andar · Mouse para olhar · Clique para atacar · Shift para correr<br>CELULAR: joystick para andar · Arraste a tela para olhar · ⚔ para atacar</div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('game');
+if(!window.THREE){root.innerHTML='<div style="padding:30px;color:white">Não foi possível carregar o motor 3D. Verifique sua conexão com a internet e recarregue.</div>';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x111b36);scene.fog=new THREE.FogExp2(0x111b36,.012);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,500);camera.position.set(0,2,8);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9dbaff,0x26301f,1.5));
+const moon=new THREE.DirectionalLight(0xaacaff,2.0);moon.position.set(-25,35,15);moon.castShadow=true;scene.add(moon);
+const warm=new THREE.PointLight(0xff9b5c,28,24);warm.position.set(4,3,-5);scene.add(warm);
+const mat=(c,r=.9,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const groundMat=mat(0x263d39), grassMat=mat(0x3e6651), rockMat=mat(0x46516c), barkMat=mat(0x46313c), leafMat=mat(0x294b54), glowMat=new THREE.MeshStandardMaterial({color:0x63dfff,emissive:0x167fa8,emissiveIntensity:2});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),grassMat);floor.rotation.x=-Math.PI/2;floor.position.y=.015;scene.add(floor);
+function box(x,y,z,sx,sy,sz,material){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;}
+function tree(x,z,scale=1){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.38*scale,3.3*scale,7),barkMat);trunk.position.set(x,1.65*scale,z);trunk.castShadow=true;scene.add(trunk);for(let i=0;i<3;i++){let crown=new THREE.Mesh(new THREE.IcosahedronGeometry((1.35-i*.12)*scale,1),mat([0x294e58,0x345b58,0x4c536f][i]));crown.position.set(x+(i-1)*.25*scale,3.1*scale+i*.45*scale,z);crown.castShadow=true;scene.add(crown);}}
+for(let i=0;i<55;i++){let a=Math.random()*Math.PI*2,d=12+Math.random()*48;tree(Math.cos(a)*d,Math.sin(a)*d, .7+Math.random()*.8);}
+for(let i=0;i<45;i++){let x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(Math.hypot(x,z)>7)box(x,.25,z,.6+Math.random()*1.2,.5+Math.random(),.6+Math.random(),rockMat);}
+for(let i=0;i<22;i++){let x=(Math.random()-.5)*48,z=(Math.random()-.5)*48;if(Math.hypot(x,z)>8){let p=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,5),mat(0x8acb8b));p.position.set(x,.25,z);scene.add(p);}}
+ // Ruined archway and glowing rune stones
+for(let side of [-1,1]){box(side*2,2,-17,.7,4,.7,mat(0x5d617d));}
+box(0,4,-17,4.7,.55,.65,mat(0x6b6685));
+for(let i=0;i<5;i++){let crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.42),glowMat);crystal.position.set(-7+i*3.5,1.2,-10-(i%2)*2);crystal.rotation.z=.3;scene.add(crystal);}
+ // distant fantasy castle silhouette
+for(let i=0;i<5;i++){let tower=box(-22+i*2.3,3+(i%2),-45,2,7+(i%2)*3,2,mat(0x252b49));let roof=new THREE.Mesh(new THREE.ConeGeometry(1.5,2.7,4),mat(0x5c416e));roof.position.set(tower.position.x,7+(i%2)*3,-45);scene.add(roof);}
+ // moon
+const moonMesh=new THREE.Mesh(new THREE.SphereGeometry(5,24,24),new THREE.MeshBasicMaterial({color:0xc5d9ff}));moonMesh.position.set(-28,28,-75);scene.add(moonMesh);
+const moonGlow=new THREE.PointLight(0x839dff,90,130);moonGlow.position.copy(moonMesh.position);scene.add(moonGlow);
+ // player state
+const player={hp:100,stamina:100,fragments:0,yaw:0,pitch:0,speed:5,attack:0,invuln:0};
+camera.position.set(0,1.7,7);
+const keys={};let started=false,locked=false;
+function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1700);}
+function updateHud(){document.getElementById('hpText').textContent=Math.ceil(player.hp)+' / 100';document.getElementById('health').style.width=player.hp+'%';document.getElementById('spText').textContent=Math.ceil(player.stamina)+' / 100';document.getElementById('stamina').style.width=player.stamina+'%';document.getElementById('kills').textContent='Fragmentos: '+player.fragments;}
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';if(innerWidth>700)renderer.domElement.requestPointerLock?.();toast('A floresta está observando você...');};
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(locked){player.yaw-=e.movementX*.0022;player.pitch-=e.movementY*.0022;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch));}});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape'&&started&&!locked){document.getElementById('start').style.display='grid';started=false;}});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if(started&&!locked&&innerWidth>700)renderer.domElement.requestPointerLock?.();});
+function attack(){if(!started||player.attack>0)return;player.attack=.32;player.stamina=Math.max(0,player.stamina-7);let forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));let hit=false;enemies.forEach(e=>{if(!e.alive)return;let to=e.mesh.position.clone().sub(camera.position);to.y=0;let dist=to.length();to.normalize();if(dist<3.6&&to.dot(forward)>.55){e.hp-=1;hit=true;if(e.hp<=0){e.alive=false;scene.remove(e.mesh);player.fragments++;toast('Criatura derrotada! +1 fragmento');updateHud();}}});if(!hit)toast('Seu golpe cortou a névoa.');}
+document.getElementById('attack').addEventListener('click',attack);document.addEventListener('mousedown',e=>{if(e.button===0)attack();});
+ // enemies: shadow wraiths
+const enemies=[];
+function makeEnemy(x,z){let group=new THREE.Group();let body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,4,8),mat(0x342d52));body.position.y=1.05;group.add(body);let hood=new THREE.Mesh(new THREE.SphereGeometry(.48,10,8),mat(0x211d37));hood.position.y=1.85;group.add(hood);for(let s of [-1,1]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.075,8,8),new THREE.MeshBasicMaterial({color:0xff416d}));eye.position.set(s*.18,1.9,-.4);group.add(eye);}let cloak=new THREE.Mesh(new THREE.ConeGeometry(.65,1.3,7),mat(0x211a35));cloak.position.y=.42;group.add(cloak);group.position.set(x,0,z);scene.add(group);enemies.push({mesh:group,hp:2,alive:true,phase:Math.random()*6,hit:0});}
+for(let i=0;i<9;i++){let a=Math.random()*Math.PI*2,d=13+Math.random()*22;makeEnemy(Math.cos(a)*d,Math.sin(a)*d);}
+ // floating dust
+const dustGeo=new THREE.BufferGeometry(),dustCount=500,dustPos=new Float32Array(dustCount*3);for(let i=0;i<dustCount;i++){dustPos[i*3]=(Math.random()-.5)*85;dustPos[i*3+1]=Math.random()*12;dustPos[i*3+2]=(Math.random()-.5)*85;}dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0x9ddfff,size:.075,transparent:true,opacity:.7}));scene.add(dust);
+ // mobile joystick and touch-look
+let joy={x:0,y:0};const stick=document.getElementById('stick'),nub=document.getElementById('nub');let stickId=null;
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e);});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e);});
+function moveStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),m=Math.min(35,len);if(len){joy.x=dx/len*m/35;joy.y=dy/len*m/35;}nub.style.transform=`translate(${joy.x*35}px,${joy.y*35}px)`;}
+function resetStick(){stickId=null;joy={x:0,y:0};nub.style.transform='translate(0,0)';}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+let lookTouch=null,lastX=0,lastY=0;const look=document.getElementById('lookzone');
+look.addEventListener('pointerdown',e=>{lookTouch=e.pointerId;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(lookTouch);});
+look.addEventListener('pointermove',e=>{if(e.pointerId===lookTouch){player.yaw-=(e.clientX-lastX)*.006;player.pitch-=(e.clientY-lastY)*.005;player.pitch=Math.max(-1.2,Math.min(1.2,player.pitch));lastX=e.clientX;lastY=e.clientY;}});
+look.addEventListener('pointerup',()=>lookTouch=null);look.addEventListener('pointercancel',()=>lookTouch=null);
+let last=performance.now(),elapsed=0;
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;if(started){elapsed+=dt;
+let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
+let side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
+let moving=Math.hypot(forward,side)>0.08;let sprint=(keys.ShiftLeft||keys.ShiftRight)&&player.stamina>1;
+let speed=sprint?8:5;if(sprint&&moving)player.stamina=Math.max(0,player.stamina-18*dt);else player.stamina=Math.min(100,player.stamina+10*dt);
+let dir=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));let right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
+let velocity=dir.multiplyScalar(forward).add(right.multiplyScalar(side));if(velocity.length()>1)velocity.normalize();camera.position.addScaledVector(velocity,speed*dt);camera.position.x=Math.max(-43,Math.min(43,camera.position.x));camera.position.z=Math.max(-43,Math.min(43,camera.position.z));
+camera.position.y=1.7+(moving?Math.sin(elapsed*11)*.045:0);camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);
+player.attack=Math.max(0,player.attack-dt);player.invuln=Math.max(0,player.invuln-dt);
+enemies.forEach(e=>{if(!e.alive)return;e.phase+=dt*2;let dx=camera.position.x-e.mesh.position.x,dz=camera.position.z-e.mesh.position.z,d=Math.hypot(dx,dz);e.mesh.position.y=Math.sin(e.phase)*.12;if(d<19&&d>1.4){e.mesh.position.x+=dx/d*dt*.8;e.mesh.position.z+=dz/d*dt*.8;e.mesh.rotation.y=Math.atan2(dx,dz);}if(d<1.6&&player.invuln<=0){player.hp=Math.max(0,player.hp-9);player.invuln=.9;updateHud();toast('Você foi atingido!');if(player.hp<=0){toast('Você caiu na Floresta Esquecida. Recarregue para tentar novamente.');started=false;document.getElementById('start').style.display='grid';document.querySelector('.subtitle').innerHTML='Sua jornada terminou...<br>Entre novamente e tente sobreviver.';}}});
+let night= Math.sin(elapsed*.025)>.3;document.getElementById('clock').textContent=(night?'23:14 • Noite':'07:20 • Amanhecer');
+moon.intensity=night?2:.65;scene.background.set(night?0x111b36:0x536d91);scene.fog.color.set(night?0x111b36:0x536d91);
+updateHud();}
+renderer.render(scene,camera);}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+})();
+</script>
+</body></html>
